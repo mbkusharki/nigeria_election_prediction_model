@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+logs/
+results/
+models/*.pkl
+models/*.pth
+models/bert_sentiment/
+data/raw/
+data/processed/
