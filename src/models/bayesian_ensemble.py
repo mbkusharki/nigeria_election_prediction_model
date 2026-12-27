@@ -24,12 +24,14 @@ def prepare_training_data(features_path):
         print(f'Only {len(df)} labeled rows available. Need at least 10 rows for a useful uncertainty ensemble.')
         return None, None
 
-    leakage_cols = ['state', 'vote_share', 'votes', 'total_votes', 'source']
-    X = df.drop(leakage_cols, axis=1, errors='ignore')
-    y = df['vote_share']
-    X = pd.get_dummies(X, drop_first=True)
+    leakage_cols = ['vote_share', 'votes', 'total_votes', 'source']
+    X_raw = df.drop(leakage_cols, axis=1, errors='ignore')
+    
+    categorical_cols = [col for col in ['state', 'candidate', 'party'] if col in X_raw.columns]
+    X = pd.get_dummies(X_raw, columns=categorical_cols, drop_first=False)
     X = X.loc[:, ~X.columns.duplicated()]
     X = X.select_dtypes(include=['number', 'bool']).astype(float)
+    y = df['vote_share']
     return X, y
 
 

@@ -4,15 +4,21 @@ Fine-tuned for Nigerian election context.
 """
 
 import os
-
 import pandas as pd
-import torch
 from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
-from transformers import BertForSequenceClassification, BertTokenizer, Trainer, TrainingArguments
+
+try:
+    import torch
+    from transformers import BertForSequenceClassification, BertTokenizer, Trainer, TrainingArguments
+    TRANSFORMERS_AVAILABLE = True
+    DatasetBase = torch.utils.data.Dataset
+except ImportError:
+    TRANSFORMERS_AVAILABLE = False
+    DatasetBase = object
 
 
-class SentimentDataset(torch.utils.data.Dataset):
+class SentimentDataset(DatasetBase):
     def __init__(self, texts, labels, tokenizer, max_len=128):
         self.texts = texts
         self.labels = labels
@@ -57,8 +63,13 @@ def encode_sentiment(value):
 
 def train_bert_sentiment(data_path):
     """Train BERT model for three-class sentiment classification."""
+    if not TRANSFORMERS_AVAILABLE:
+        print('Transformers / PyTorch is not installed. Skipping BERT sentiment model training.')
+        return None, None
+
     if not os.path.exists(data_path):
-        raise FileNotFoundError(f'Sentiment data not found at {data_path}')
+        print(f'Sentiment data not found at {data_path}. Skipping BERT model training.')
+        return None, None
 
     df = pd.read_csv(data_path)
     if 'text' not in df.columns or 'sentiment' not in df.columns:

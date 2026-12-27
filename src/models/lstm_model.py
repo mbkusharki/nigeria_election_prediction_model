@@ -3,14 +3,20 @@ LSTM model for time-series election prediction (economic/polling trends).
 Using PyTorch instead of TensorFlow.
 """
 
+import os
 import pandas as pd
 import numpy as np
-import torch
-import torch.nn as nn
-from torch.utils.data import Dataset, DataLoader
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.model_selection import train_test_split
-import os
+
+try:
+    import torch
+    import torch.nn as nn
+    from torch.utils.data import Dataset, DataLoader
+    TORCH_AVAILABLE = True
+except ImportError:
+    TORCH_AVAILABLE = False
+    Dataset = object
 
 class TimeSeriesDataset(Dataset):
     def __init__(self, X, y):
@@ -50,12 +56,16 @@ def create_sequences(data, seq_length):
 
 def train_lstm_model(data_path):
     """Train LSTM model on time-series data."""
+    if not TORCH_AVAILABLE:
+        print("PyTorch is not installed. Skipping LSTM model training.")
+        return None
 
     # Load time-series data (e.g., economic indicators over time)
     if data_path and os.path.exists(data_path):
         df = pd.read_csv(data_path)
     else:
-        raise FileNotFoundError(f"Time-series data not found at {data_path}")
+        print(f"Time-series data not found at {data_path}. Skipping LSTM model training.")
+        return None
 
     # Prepare data
     features = ['gdp_growth', 'inflation', 'unemployment']

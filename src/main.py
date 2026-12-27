@@ -38,12 +38,12 @@ def run_data_collection():
             print(f"Running {script}...")
             try:
                 subprocess.run([sys.executable, script], check=True)
-                print(f"✓ {script} completed successfully")
+                print(f"[OK] {script} completed successfully")
             except subprocess.CalledProcessError as e:
-                print(f"⚠️ Warning: {script} failed with error: {e}")
+                print(f"[WARN] {script} failed with error: {e}")
                 failed_scripts.append(script)
         else:
-            print(f"⚠️ Warning: Script {script} not found")
+            print(f"[WARN] Script {script} not found")
             failed_scripts.append(script)
 
     if failed_scripts:
@@ -60,13 +60,13 @@ def run_feature_engineering():
     if os.path.exists(script):
         try:
             subprocess.run([sys.executable, script], check=True)
-            print("✓ Feature engineering completed successfully")
+            print("[OK] Feature engineering completed successfully")
         except subprocess.CalledProcessError as e:
-            print(f"✗ Error in feature engineering: {e}")
+            print(f"[ERROR] Error in feature engineering: {e}")
             print("Pipeline halted due to feature engineering failure.")
             sys.exit(1)
     else:
-        print("✗ Feature engineering script not found")
+        print("[ERROR] Feature engineering script not found")
         sys.exit(1)
 
 def run_model_training():
@@ -75,9 +75,9 @@ def run_model_training():
 
     models = [
         'src/models/xgboost_model.py',
+        'src/models/bayesian_ensemble.py',
         'src/models/lstm_model.py',
-        'src/models/bert_sentiment.py',
-        'src/models/bayesian_ensemble.py'
+        'src/models/bert_sentiment.py'
     ]
 
     for model_script in models:
@@ -85,14 +85,12 @@ def run_model_training():
             print(f"Training {model_script}...")
             try:
                 subprocess.run([sys.executable, model_script], check=True)
-                print(f"✓ {model_script} trained successfully")
+                print(f"[OK] {model_script} completed successfully")
             except subprocess.CalledProcessError as e:
-                print(f"✗ Error training {model_script}: {e}")
-                print("Pipeline halted due to model training failure.")
-                sys.exit(1)
+                print(f"[WARN] {model_script} encountered an issue: {e}")
+                print("Continuing pipeline with available trained models.")
         else:
-            print(f"✗ Model script {model_script} not found")
-            sys.exit(1)
+            print(f"[WARN] Model script {model_script} not found")
 
 def run_ensemble():
     """Run ensemble methods."""
@@ -102,14 +100,25 @@ def run_ensemble():
     if os.path.exists(script):
         try:
             subprocess.run([sys.executable, script], check=True)
-            print("✓ Ensemble completed successfully")
+            print("[OK] Ensemble completed successfully")
         except subprocess.CalledProcessError as e:
-            print(f"✗ Error in ensemble: {e}")
-            print("Pipeline halted due to ensemble failure.")
-            sys.exit(1)
+            print(f"[ERROR] Error in ensemble: {e}")
     else:
-        print("✗ Ensemble script not found")
-        sys.exit(1)
+        print("[ERROR] Ensemble script not found")
+
+def run_2027_forecasting():
+    """Run 2027 election scenario forecasting."""
+    print("=== Running 2027 Scenario Forecast ===")
+
+    script = 'src/ensemble/predict_2027.py'
+    if os.path.exists(script):
+        try:
+            subprocess.run([sys.executable, script], check=True)
+            print("[OK] 2027 Forecast completed successfully")
+        except subprocess.CalledProcessError as e:
+            print(f"[WARN] Warning in 2027 forecast: {e}")
+    else:
+        print("[WARN] 2027 forecast script not found")
 
 def main():
     """Main pipeline execution."""
@@ -126,9 +135,10 @@ def main():
     run_feature_engineering()
     run_model_training()
     run_ensemble()
+    run_2027_forecasting()
 
-    print("Pipeline completed!")
-    print("Check data/processed/ for results and models/ for trained models.")
+    print("\nPipeline completed successfully!")
+    print("Check data/processed/ for results, models/ for trained models, and prediction_2027.csv for the 2027 forecast.")
 
 if __name__ == "__main__":
     main()

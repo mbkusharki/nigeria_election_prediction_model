@@ -264,19 +264,21 @@ def create_features(economic, polling, security, voters, social, election_result
     # source CSV, but exclude them from the model feature table.
     df = df.drop(['votes', 'total_votes', 'source'], axis=1, errors='ignore')
 
-    categorical_cols = [col for col in ['state', 'candidate'] if col in df.columns]
-    if categorical_cols:
-        df = pd.concat([df, pd.get_dummies(df[categorical_cols], prefix=categorical_cols)], axis=1)
+    # Fill missing values for numerical columns with column means
+    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+    if numeric_cols:
+        means = df[numeric_cols].mean()
+        df = df.fillna(means)
 
-    df = df.dropna(axis=1, how='all')
-    df = df.fillna(df.mean(numeric_only=True))
-    numerical_cols = [col for col in df.select_dtypes(include=[np.number]).columns if col != 'vote_share' and not df[col].isna().all()]
-    if numerical_cols:
-        scaled_values = StandardScaler().fit_transform(df[numerical_cols])
-        scaled_df = pd.DataFrame(scaled_values, columns=numerical_cols, index=df.index)
-        df = pd.concat([df.drop(columns=numerical_cols), scaled_df], axis=1)
-    else:
-        print('Warning: No numerical features found for scaling.')
+    # Scale continuous numerical features (excluding target vote_share and categorical columns)
+    continuous_cols = [
+        col for col in numeric_cols 
+        if col not in ['vote_share', 'election_year'] and not df[col].isna().all()
+    ]
+    if continuous_cols:
+        scaler = StandardScaler()
+        scaled = scaler.fit_transform(df[continuous_cols])
+        df = df.assign(**{col: scaled[:, i] for i, col in enumerate(continuous_cols)})
 
     os.makedirs(os.path.join('data', 'processed'), exist_ok=True)
     output_path = os.path.join('data', 'processed', 'election_features.csv')
